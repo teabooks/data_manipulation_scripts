@@ -1,42 +1,42 @@
-import os
+"""Find sentences containing a key phrase across JSON files in a directory."""
+import argparse
 import json
-import re
+from pathlib import Path
+from typing import Iterator
 
-# specify the directory where the JSON files are located
-directory = 'path/to/json_files'
 
-# specify the key phrase to search for
-key_phrase = 'example'
+def iter_strings(node: object) -> Iterator[str]:
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from iter_strings(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from iter_strings(item)
 
-# create a list to store the matches
-matches = []
 
-# iterate over the files in the directory
-for filename in os.listdir(directory):
-    # only process JSON files
-    if filename.endswith('.json'):
-        # open the file
-        with open(os.path.join(directory, filename)) as f:
-            # load the JSON data from the file
+def find_sentences(directory: Path, key_phrase: str) -> list[str]:
+    matches: list[str] = []
+    for path in sorted(directory.glob("*.json")):
+        with path.open(encoding="utf-8") as f:
             data = json.load(f)
-            # search for the key phrase in the JSON data
-            for key, value in data.items():
-                if isinstance(value, dict):
-                    for k,v in value.items():
-                        if key_phrase in v:
-                            matches.append(v)
-                elif key_phrase in value:
-                    matches.append(value)
-
-# extract the sentences that contain the key phrase
-sentences = []
-for match in matches:
-    for sentence in match.split('\n'):
-        if key_phrase in sentence:
-            sentences.append(sentence)
-
-# print the sentences
-print(sentences)
+        for text in iter_strings(data):
+            for sentence in text.splitlines():
+                if key_phrase in sentence:
+                    matches.append(sentence)
+    return matches
 
 
-#This script first specifies the directory where the JSON files are located and the key phrase to search for. Then it creates an empty list called matches, which will be used to store the matches. It iterates over the files in the directory and for each file it opens the file, loads the JSON data from the file and search for the key phrase in the JSON data using for loop. If it finds the key phrase in any value, it appends it to the matches list. After that, it loops over the matches and for each match, it splits the match by \n (newline) and then loops over the sentences, if it finds the key phrase in the sentence, it appends it to the sentences list. Finally, it prints the sentences.
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="Directory containing .json files")
+    parser.add_argument("key_phrase", help="Substring to search for")
+    args = parser.parse_args()
+
+    for sentence in find_sentences(args.directory, args.key_phrase):
+        print(sentence)
+
+
+if __name__ == "__main__":
+    main()

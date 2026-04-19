@@ -1,25 +1,31 @@
-import os
+"""Combine all .txt files in a directory and drop duplicate lines (order preserved)."""
+import argparse
+from pathlib import Path
 
-# specify the directory where the files are located
-directory = 'path/to/files'
 
-# create an empty set to store the lines
-lines = set()
+def combine_and_dedupe(directory: Path, output: Path) -> None:
+    seen: dict[str, None] = {}
+    for path in sorted(directory.glob("*.txt")):
+        if path.resolve() == output.resolve():
+            continue
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                seen.setdefault(line, None)
 
-# iterate over the files in the directory
-for filename in os.listdir(directory):
-    # only process text files
-    if filename.endswith('.txt'):
-        # open the file
-        with open(os.path.join(directory, filename)) as f:
-            # read the lines from the file
-            file_lines = f.readlines()
-            # add the lines to the set
-            lines.update(file_lines)
+    with output.open("w", encoding="utf-8") as f:
+        f.writelines(seen)
 
-# write the deduplicated lines to a new file
-with open('deduped_lines.txt', 'w') as out_file:
-    for line in lines:
-        out_file.write(line)
 
-#This script first specify the directory where the files are located. Then it creates an empty set called lines, which will be used to store the lines from the files. It iterates over the files in the directory and for each file it opens the file, reads the lines from the file, and adds the lines to the set. Since sets are unique it automatically deduplicates the lines. Finally it writes the deduplicated lines to a new file named deduped_lines.txt
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="Directory containing .txt files")
+    parser.add_argument(
+        "-o", "--output", type=Path, default=Path("deduped_lines.txt"),
+        help="Path for the combined output (default: deduped_lines.txt)",
+    )
+    args = parser.parse_args()
+    combine_and_dedupe(args.directory, args.output)
+
+
+if __name__ == "__main__":
+    main()

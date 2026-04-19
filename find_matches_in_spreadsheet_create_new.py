@@ -1,23 +1,34 @@
+"""Filter rows of an Excel file where a column contains a given substring."""
+import argparse
+from pathlib import Path
+
 import pandas as pd
 
-# Load spreadsheet
-df = pd.read_excel('spreadsheet.xlsx')
 
-# Define the column to check and the value to search for
-column_to_check = 'Name'
-value_to_search = 'John Smith'
+def filter_rows(filepath: Path, column: str, value: str, output: Path) -> int:
+    df = pd.read_excel(filepath)
+    if column not in df.columns:
+        raise ValueError(f"Column {column!r} not found in {filepath}")
 
-# Use boolean mask to filter rows that contain the value
-mask = df[column_to_check].str.contains(value_to_search)
-
-# Save filtered DataFrame to a new Excel file
-df[mask].to_excel('filtered_spreadsheet.xlsx', index=False)
+    mask = df[column].astype(str).str.contains(value, case=False, na=False, regex=False)
+    df[mask].to_excel(output, index=False)
+    return int(mask.sum())
 
 
-#This will generate a new Excel file named 'filtered_spreadsheet.xlsx'
-# in the same directory as the Python script, which will only contain the
-# rows that match the value.
-#Please make sure that the library openpyxl is installed in your system, 
-#it's a dependency of pandas.
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("filepath", type=Path, help="Path to the source Excel file")
+    parser.add_argument("column", help="Column name to search")
+    parser.add_argument("value", help="Substring to match (case-insensitive)")
+    parser.add_argument(
+        "-o", "--output", type=Path, default=Path("filtered_spreadsheet.xlsx"),
+        help="Output path (default: filtered_spreadsheet.xlsx)",
+    )
+    args = parser.parse_args()
 
-#!pip install openpyxl
+    count = filter_rows(args.filepath, args.column, args.value, args.output)
+    print(f"Wrote {count} matching row(s) to {args.output}")
+
+
+if __name__ == "__main__":
+    main()

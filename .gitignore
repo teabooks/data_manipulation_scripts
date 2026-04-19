@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+
+# Scraper outputs
+chinese_strategic_plans.csv
+scrape_chinese_strategic_plans.log

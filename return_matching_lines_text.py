@@ -1,24 +1,32 @@
+"""Print lines from a text file that match any of the given regex patterns."""
+import argparse
 import re
+from pathlib import Path
 
-def find_phrase(phrases, filepath):
-    matches = []
-    with open(filepath, 'r') as f:
+
+def find_matches(patterns: list[str], filepath: Path) -> list[str]:
+    compiled = [re.compile(p) for p in patterns]
+    matches: list[str] = []
+    with filepath.open(encoding="utf-8") as f:
         for line in f:
-            for phrase in phrases:
-                if re.search(phrase, line):
-                    matches.append(line.strip())
-                    break
+            if any(p.search(line) for p in compiled):
+                matches.append(line.rstrip("\n"))
     return matches
 
-phrases = ["phrase1", "phrase2", "phrase3"]
-filepath = "path/to/text/file.txt"
-matches = find_phrase(phrases, filepath)
 
-if matches:
-    for match in matches:
-        print(match)
-else:
-    print("None of the patterns were found in the text file.")
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("filepath", type=Path, help="Path to the text file to search")
+    parser.add_argument("patterns", nargs="+", help="One or more regex patterns")
+    args = parser.parse_args()
+
+    matches = find_matches(args.patterns, args.filepath)
+    if matches:
+        for match in matches:
+            print(match)
+    else:
+        print("None of the patterns were found in the text file.")
 
 
-#In this code, a list of patterns are passed to the function find_patterns() instead of a single pattern. The for loop iterates over each line in the file, and a nested for loop iterates over each pattern in the list. The re.search() function is used to check if the pattern is found in the line. If a match is found, the line is appended to the matches list using append() function and the inner loop is broken. The strip() function removes any leading or trailing whitespace from the line. After all lines have been processed, the matches list is returned. Finally, the matches are printed if any are found, otherwise it prints that none of the patterns were found in the text file.
+if __name__ == "__main__":
+    main()
